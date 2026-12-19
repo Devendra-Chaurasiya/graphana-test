@@ -72,9 +72,5 @@ def build_mcp():
             query="",current=dict(text="",value=""),options=[])]},
         links=[dict(type="link",title=title,url=url) for title,url in [
             ("All prompts","/d/relay-mcp/relay-mcp?var-request="),
-            ("Open assistant","http://localhost:8080")]])
+            ("Relay overview","/d/ops-live/relay"),("Open assistant","http://localhost:8080")]])
     Path(__file__).with_name("json").joinpath("relay-mcp.json").write_text(json.dumps(board,indent=2)+"\n")
-
-
-if __name__=="__main__":
-    build_mcp()

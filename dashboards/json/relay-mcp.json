@@ -526,6 +526,11 @@
     },
     {
       "type": "link",
+      "title": "Relay overview",
+      "url": "/d/ops-live/relay"
+    },
+    {
+      "type": "link",
       "title": "Open assistant",
       "url": "http://localhost:8080"
     }

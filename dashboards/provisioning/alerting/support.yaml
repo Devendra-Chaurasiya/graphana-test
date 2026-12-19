@@ -1,0 +1,927 @@
+apiVersion: 1
+groups:
+- orgId: 1
+  name: Support AI
+  folder: AI Operations
+  interval: 10s
+  rules:
+  - uid: support-silent
+    title: Unsupported HTTP 200 answers
+    condition: B
+    data:
+    - refId: A
+      relativeTimeRange:
+        from: 600
+        to: 0
+      datasourceUid: prometheus
+      model:
+        expr: (sum(increase(ai_silent_total{service_name="customer-support-demo"}[5m]))
+          / sum(increase(ai_requests_total{service_name="customer-support-demo"}[5m]))
+          > 0.15 and sum(increase(ai_silent_total{service_name="customer-support-demo"}[5m]))
+          >= 3 and sum(increase(ai_requests_total{service_name="customer-support-demo"}[5m]))
+          >= 10) or vector(0)
+        instant: true
+        range: false
+        refId: A
+        datasource:
+          type: prometheus
+          uid: prometheus
+        intervalMs: 1000
+        maxDataPoints: 43200
+    - refId: B
+      relativeTimeRange:
+        from: 0
+        to: 0
+      datasourceUid: __expr__
+      model:
+        type: threshold
+        expression: A
+        conditions:
+        - type: query
+          evaluator:
+            type: gt
+            params:
+            - 0
+          operator:
+            type: and
+          query:
+            params:
+            - B
+          reducer:
+            type: last
+            params: []
+        refId: B
+        datasource:
+          type: __expr__
+          uid: __expr__
+        intervalMs: 1000
+        maxDataPoints: 43200
+    noDataState: OK
+    execErrState: Error
+    for: 30s
+    labels:
+      service: customer-support-demo
+      severity: warning
+    annotations:
+      summary: Unsupported HTTP 200 answers exceed 15% over five minutes with at least
+        ten requests and three affected.
+      description: 'http://localhost:3000/explore?schemaVersion=1&panes=%7B%22ai%22%3A+%7B%22datasource%22%3A+%22tempo%22%2C+%22queries%22%3A+%5B%7B%22refId%22%3A+%22A%22%2C+%22query%22%3A+%22%7B+resource.service.name+%3D+%5C%22customer-support-demo%5C%22+%26%26+span.ai.keep+%3D+%5C%22yes%5C%22+%7D%22%2C+%22queryType%22%3A+%22traceql%22%7D%5D%2C+%22range%22%3A+%7B%22from%22%3A+%22now-30m%22%2C+%22to%22%3A+%22now%22%7D%7D%7D
+
+        http://localhost:3000/explore?schemaVersion=1&panes=%7B%22ai%22%3A+%7B%22datasource%22%3A+%22loki%22%2C+%22queries%22%3A+%5B%7B%22refId%22%3A+%22A%22%2C+%22expr%22%3A+%22%7Bservice_name%3D%5C%22customer-support-demo%5C%22%7D%22%2C+%22queryType%22%3A+%22range%22%7D%5D%2C+%22range%22%3A+%7B%22from%22%3A+%22now-30m%22%2C+%22to%22%3A+%22now%22%7D%7D%7D'
+      __dashboardUid__: support-ai
+      __panelId__: '9'
+  - uid: support-poor
+    title: Poor retrieval
+    condition: B
+    data:
+    - refId: A
+      relativeTimeRange:
+        from: 600
+        to: 0
+      datasourceUid: prometheus
+      model:
+        expr: (sum(increase(ai_poor_total{service_name="customer-support-demo"}[5m]))
+          / sum(increase(ai_requests_total{service_name="customer-support-demo"}[5m]))
+          > 0.2 and sum(increase(ai_poor_total{service_name="customer-support-demo"}[5m]))
+          >= 3 and sum(increase(ai_requests_total{service_name="customer-support-demo"}[5m]))
+          >= 10) or vector(0)
+        instant: true
+        range: false
+        refId: A
+        datasource:
+          type: prometheus
+          uid: prometheus
+        intervalMs: 1000
+        maxDataPoints: 43200
+    - refId: B
+      relativeTimeRange:
+        from: 0
+        to: 0
+      datasourceUid: __expr__
+      model:
+        type: threshold
+        expression: A
+        conditions:
+        - type: query
+          evaluator:
+            type: gt
+            params:
+            - 0
+          operator:
+            type: and
+          query:
+            params:
+            - B
+          reducer:
+            type: last
+            params: []
+        refId: B
+        datasource:
+          type: __expr__
+          uid: __expr__
+        intervalMs: 1000
+        maxDataPoints: 43200
+    noDataState: OK
+    execErrState: Error
+    for: 30s
+    labels:
+      service: customer-support-demo
+      severity: warning
+    annotations:
+      summary: Poor retrieval exceed 20% over five minutes with at least ten requests
+        and three affected.
+      description: 'http://localhost:3000/explore?schemaVersion=1&panes=%7B%22ai%22%3A+%7B%22datasource%22%3A+%22tempo%22%2C+%22queries%22%3A+%5B%7B%22refId%22%3A+%22A%22%2C+%22query%22%3A+%22%7B+resource.service.name+%3D+%5C%22customer-support-demo%5C%22+%26%26+span.ai.keep+%3D+%5C%22yes%5C%22+%7D%22%2C+%22queryType%22%3A+%22traceql%22%7D%5D%2C+%22range%22%3A+%7B%22from%22%3A+%22now-30m%22%2C+%22to%22%3A+%22now%22%7D%7D%7D
+
+        http://localhost:3000/explore?schemaVersion=1&panes=%7B%22ai%22%3A+%7B%22datasource%22%3A+%22loki%22%2C+%22queries%22%3A+%5B%7B%22refId%22%3A+%22A%22%2C+%22expr%22%3A+%22%7Bservice_name%3D%5C%22customer-support-demo%5C%22%7D%22%2C+%22queryType%22%3A+%22range%22%7D%5D%2C+%22range%22%3A+%7B%22from%22%3A+%22now-30m%22%2C+%22to%22%3A+%22now%22%7D%7D%7D'
+      __dashboardUid__: support-ai
+      __panelId__: '9'
+  - uid: support-loop
+    title: Repeated MCP calls
+    condition: B
+    data:
+    - refId: A
+      relativeTimeRange:
+        from: 600
+        to: 0
+      datasourceUid: prometheus
+      model:
+        expr: (sum(increase(ai_loop_total{service_name="customer-support-demo",route="/agent"}[5m]))
+          / sum(increase(ai_requests_total{service_name="customer-support-demo",route="/agent"}[5m]))
+          > 0.15 and sum(increase(ai_loop_total{service_name="customer-support-demo",route="/agent"}[5m]))
+          >= 3 and sum(increase(ai_requests_total{service_name="customer-support-demo",route="/agent"}[5m]))
+          >= 10) or vector(0)
+        instant: true
+        range: false
+        refId: A
+        datasource:
+          type: prometheus
+          uid: prometheus
+        intervalMs: 1000
+        maxDataPoints: 43200
+    - refId: B
+      relativeTimeRange:
+        from: 0
+        to: 0
+      datasourceUid: __expr__
+      model:
+        type: threshold
+        expression: A
+        conditions:
+        - type: query
+          evaluator:
+            type: gt
+            params:
+            - 0
+          operator:
+            type: and
+          query:
+            params:
+            - B
+          reducer:
+            type: last
+            params: []
+        refId: B
+        datasource:
+          type: __expr__
+          uid: __expr__
+        intervalMs: 1000
+        maxDataPoints: 43200
+    noDataState: OK
+    execErrState: Error
+    for: 30s
+    labels:
+      service: customer-support-demo
+      severity: warning
+    annotations:
+      summary: Repeated MCP calls exceed 15% over five minutes with at least ten requests
+        and three affected.
+      description: 'http://localhost:3000/explore?schemaVersion=1&panes=%7B%22ai%22%3A+%7B%22datasource%22%3A+%22tempo%22%2C+%22queries%22%3A+%5B%7B%22refId%22%3A+%22A%22%2C+%22query%22%3A+%22%7B+resource.service.name+%3D+%5C%22customer-support-demo%5C%22+%26%26+span.ai.keep+%3D+%5C%22yes%5C%22+%7D%22%2C+%22queryType%22%3A+%22traceql%22%7D%5D%2C+%22range%22%3A+%7B%22from%22%3A+%22now-30m%22%2C+%22to%22%3A+%22now%22%7D%7D%7D
+
+        http://localhost:3000/explore?schemaVersion=1&panes=%7B%22ai%22%3A+%7B%22datasource%22%3A+%22loki%22%2C+%22queries%22%3A+%5B%7B%22refId%22%3A+%22A%22%2C+%22expr%22%3A+%22%7Bservice_name%3D%5C%22customer-support-demo%5C%22%7D%22%2C+%22queryType%22%3A+%22range%22%7D%5D%2C+%22range%22%3A+%7B%22from%22%3A+%22now-30m%22%2C+%22to%22%3A+%22now%22%7D%7D%7D'
+      __dashboardUid__: support-ai
+      __panelId__: '9'
+  - uid: support-error
+    title: HTTP error burst
+    condition: B
+    data:
+    - refId: A
+      relativeTimeRange:
+        from: 600
+        to: 0
+      datasourceUid: prometheus
+      model:
+        expr: (sum(increase(ai_error_total{service_name="customer-support-demo"}[5m]))
+          / sum(increase(ai_requests_total{service_name="customer-support-demo"}[5m]))
+          > 0.1 and sum(increase(ai_error_total{service_name="customer-support-demo"}[5m]))
+          >= 3 and sum(increase(ai_requests_total{service_name="customer-support-demo"}[5m]))
+          >= 10) or vector(0)
+        instant: true
+        range: false
+        refId: A
+        datasource:
+          type: prometheus
+          uid: prometheus
+        intervalMs: 1000
+        maxDataPoints: 43200
+    - refId: B
+      relativeTimeRange:
+        from: 0
+        to: 0
+      datasourceUid: __expr__
+      model:
+        type: threshold
+        expression: A
+        conditions:
+        - type: query
+          evaluator:
+            type: gt
+            params:
+            - 0
+          operator:
+            type: and
+          query:
+            params:
+            - B
+          reducer:
+            type: last
+            params: []
+        refId: B
+        datasource:
+          type: __expr__
+          uid: __expr__
+        intervalMs: 1000
+        maxDataPoints: 43200
+    noDataState: OK
+    execErrState: Error
+    for: 30s
+    labels:
+      service: customer-support-demo
+      severity: warning
+    annotations:
+      summary: HTTP error burst exceed 10% over five minutes with at least ten requests
+        and three affected.
+      description: 'http://localhost:3000/explore?schemaVersion=1&panes=%7B%22ai%22%3A+%7B%22datasource%22%3A+%22tempo%22%2C+%22queries%22%3A+%5B%7B%22refId%22%3A+%22A%22%2C+%22query%22%3A+%22%7B+resource.service.name+%3D+%5C%22customer-support-demo%5C%22+%26%26+span.ai.keep+%3D+%5C%22yes%5C%22+%7D%22%2C+%22queryType%22%3A+%22traceql%22%7D%5D%2C+%22range%22%3A+%7B%22from%22%3A+%22now-30m%22%2C+%22to%22%3A+%22now%22%7D%7D%7D
+
+        http://localhost:3000/explore?schemaVersion=1&panes=%7B%22ai%22%3A+%7B%22datasource%22%3A+%22loki%22%2C+%22queries%22%3A+%5B%7B%22refId%22%3A+%22A%22%2C+%22expr%22%3A+%22%7Bservice_name%3D%5C%22customer-support-demo%5C%22%7D%22%2C+%22queryType%22%3A+%22range%22%7D%5D%2C+%22range%22%3A+%7B%22from%22%3A+%22now-30m%22%2C+%22to%22%3A+%22now%22%7D%7D%7D'
+      __dashboardUid__: support-ai
+      __panelId__: '9'
+  - uid: support-slow
+    title: Slow responses
+    condition: B
+    data:
+    - refId: A
+      relativeTimeRange:
+        from: 600
+        to: 0
+      datasourceUid: prometheus
+      model:
+        expr: (sum(increase(ai_slow_total{service_name="customer-support-demo"}[5m]))
+          / sum(increase(ai_requests_total{service_name="customer-support-demo"}[5m]))
+          > 0.1 and sum(increase(ai_slow_total{service_name="customer-support-demo"}[5m]))
+          >= 3 and sum(increase(ai_requests_total{service_name="customer-support-demo"}[5m]))
+          >= 10) or vector(0)
+        instant: true
+        range: false
+        refId: A
+        datasource:
+          type: prometheus
+          uid: prometheus
+        intervalMs: 1000
+        maxDataPoints: 43200
+    - refId: B
+      relativeTimeRange:
+        from: 0
+        to: 0
+      datasourceUid: __expr__
+      model:
+        type: threshold
+        expression: A
+        conditions:
+        - type: query
+          evaluator:
+            type: gt
+            params:
+            - 0
+          operator:
+            type: and
+          query:
+            params:
+            - B
+          reducer:
+            type: last
+            params: []
+        refId: B
+        datasource:
+          type: __expr__
+          uid: __expr__
+        intervalMs: 1000
+        maxDataPoints: 43200
+    noDataState: OK
+    execErrState: Error
+    for: 30s
+    labels:
+      service: customer-support-demo
+      severity: warning
+    annotations:
+      summary: Slow responses exceed 10% over five minutes with at least ten requests
+        and three affected.
+      description: 'http://localhost:3000/explore?schemaVersion=1&panes=%7B%22ai%22%3A+%7B%22datasource%22%3A+%22tempo%22%2C+%22queries%22%3A+%5B%7B%22refId%22%3A+%22A%22%2C+%22query%22%3A+%22%7B+resource.service.name+%3D+%5C%22customer-support-demo%5C%22+%26%26+span.ai.keep+%3D+%5C%22yes%5C%22+%7D%22%2C+%22queryType%22%3A+%22traceql%22%7D%5D%2C+%22range%22%3A+%7B%22from%22%3A+%22now-30m%22%2C+%22to%22%3A+%22now%22%7D%7D%7D
+
+        http://localhost:3000/explore?schemaVersion=1&panes=%7B%22ai%22%3A+%7B%22datasource%22%3A+%22loki%22%2C+%22queries%22%3A+%5B%7B%22refId%22%3A+%22A%22%2C+%22expr%22%3A+%22%7Bservice_name%3D%5C%22customer-support-demo%5C%22%7D%22%2C+%22queryType%22%3A+%22range%22%7D%5D%2C+%22range%22%3A+%7B%22from%22%3A+%22now-30m%22%2C+%22to%22%3A+%22now%22%7D%7D%7D'
+      __dashboardUid__: support-ai
+      __panelId__: '9'
+  - uid: support-drift-usd
+    title: V2 cost regression
+    condition: B
+    data:
+    - refId: A
+      relativeTimeRange:
+        from: 600
+        to: 0
+      datasourceUid: prometheus
+      model:
+        expr: (sum(increase(ai_usd_total{service_name="customer-support-demo",prompt_version="v2"}[5m]))
+          / sum(increase(ai_requests_total{service_name="customer-support-demo",prompt_version="v2"}[5m]))
+          > sum(increase(ai_usd_total{service_name="customer-support-demo",prompt_version="v1"}[5m]))
+          / sum(increase(ai_requests_total{service_name="customer-support-demo",prompt_version="v1"}[5m]))
+          * 1.5 and sum(increase(ai_requests_total{service_name="customer-support-demo",prompt_version="v1"}[5m]))
+          >= 10 and sum(increase(ai_requests_total{service_name="customer-support-demo",prompt_version="v2"}[5m]))
+          >= 10) or vector(0)
+        instant: true
+        range: false
+        refId: A
+        datasource:
+          type: prometheus
+          uid: prometheus
+        intervalMs: 1000
+        maxDataPoints: 43200
+    - refId: B
+      relativeTimeRange:
+        from: 0
+        to: 0
+      datasourceUid: __expr__
+      model:
+        type: threshold
+        expression: A
+        conditions:
+        - type: query
+          evaluator:
+            type: gt
+            params:
+            - 0
+          operator:
+            type: and
+          query:
+            params:
+            - B
+          reducer:
+            type: last
+            params: []
+        refId: B
+        datasource:
+          type: __expr__
+          uid: __expr__
+        intervalMs: 1000
+        maxDataPoints: 43200
+    noDataState: OK
+    execErrState: Error
+    for: 30s
+    labels:
+      service: customer-support-demo
+      severity: warning
+    annotations:
+      summary: V2 cost regression over five minutes with ten or more requests per
+        version. Compare both prompt cohorts.
+      description: 'http://localhost:3000/explore?schemaVersion=1&panes=%7B%22ai%22%3A+%7B%22datasource%22%3A+%22tempo%22%2C+%22queries%22%3A+%5B%7B%22refId%22%3A+%22A%22%2C+%22query%22%3A+%22%7B+resource.service.name+%3D+%5C%22customer-support-demo%5C%22+%26%26+span.ai.keep+%3D+%5C%22yes%5C%22+%7D%22%2C+%22queryType%22%3A+%22traceql%22%7D%5D%2C+%22range%22%3A+%7B%22from%22%3A+%22now-30m%22%2C+%22to%22%3A+%22now%22%7D%7D%7D
+
+        http://localhost:3000/explore?schemaVersion=1&panes=%7B%22ai%22%3A+%7B%22datasource%22%3A+%22loki%22%2C+%22queries%22%3A+%5B%7B%22refId%22%3A+%22A%22%2C+%22expr%22%3A+%22%7Bservice_name%3D%5C%22customer-support-demo%5C%22%7D%22%2C+%22queryType%22%3A+%22range%22%7D%5D%2C+%22range%22%3A+%7B%22from%22%3A+%22now-30m%22%2C+%22to%22%3A+%22now%22%7D%7D%7D'
+      __dashboardUid__: support-ai
+      __panelId__: '9'
+  - uid: support-drift-silent
+    title: V2 quality regression
+    condition: B
+    data:
+    - refId: A
+      relativeTimeRange:
+        from: 600
+        to: 0
+      datasourceUid: prometheus
+      model:
+        expr: (sum(increase(ai_silent_total{service_name="customer-support-demo",prompt_version="v2"}[5m]))
+          / sum(increase(ai_requests_total{service_name="customer-support-demo",prompt_version="v2"}[5m]))
+          > sum(increase(ai_silent_total{service_name="customer-support-demo",prompt_version="v1"}[5m]))
+          / sum(increase(ai_requests_total{service_name="customer-support-demo",prompt_version="v1"}[5m]))
+          + 0.15 and sum(increase(ai_requests_total{service_name="customer-support-demo",prompt_version="v1"}[5m]))
+          >= 10 and sum(increase(ai_requests_total{service_name="customer-support-demo",prompt_version="v2"}[5m]))
+          >= 10) or vector(0)
+        instant: true
+        range: false
+        refId: A
+        datasource:
+          type: prometheus
+          uid: prometheus
+        intervalMs: 1000
+        maxDataPoints: 43200
+    - refId: B
+      relativeTimeRange:
+        from: 0
+        to: 0
+      datasourceUid: __expr__
+      model:
+        type: threshold
+        expression: A
+        conditions:
+        - type: query
+          evaluator:
+            type: gt
+            params:
+            - 0
+          operator:
+            type: and
+          query:
+            params:
+            - B
+          reducer:
+            type: last
+            params: []
+        refId: B
+        datasource:
+          type: __expr__
+          uid: __expr__
+        intervalMs: 1000
+        maxDataPoints: 43200
+    noDataState: OK
+    execErrState: Error
+    for: 30s
+    labels:
+      service: customer-support-demo
+      severity: warning
+    annotations:
+      summary: V2 quality regression over five minutes with ten or more requests per
+        version. Compare both prompt cohorts.
+      description: 'http://localhost:3000/explore?schemaVersion=1&panes=%7B%22ai%22%3A+%7B%22datasource%22%3A+%22tempo%22%2C+%22queries%22%3A+%5B%7B%22refId%22%3A+%22A%22%2C+%22query%22%3A+%22%7B+resource.service.name+%3D+%5C%22customer-support-demo%5C%22+%26%26+span.ai.keep+%3D+%5C%22yes%5C%22+%7D%22%2C+%22queryType%22%3A+%22traceql%22%7D%5D%2C+%22range%22%3A+%7B%22from%22%3A+%22now-30m%22%2C+%22to%22%3A+%22now%22%7D%7D%7D
+
+        http://localhost:3000/explore?schemaVersion=1&panes=%7B%22ai%22%3A+%7B%22datasource%22%3A+%22loki%22%2C+%22queries%22%3A+%5B%7B%22refId%22%3A+%22A%22%2C+%22expr%22%3A+%22%7Bservice_name%3D%5C%22customer-support-demo%5C%22%7D%22%2C+%22queryType%22%3A+%22range%22%7D%5D%2C+%22range%22%3A+%7B%22from%22%3A+%22now-30m%22%2C+%22to%22%3A+%22now%22%7D%7D%7D'
+      __dashboardUid__: support-ai
+      __panelId__: '9'
+- orgId: 1
+  name: Relay
+  folder: AI Operations
+  interval: 10s
+  rules:
+  - uid: relay-silent
+    title: "Relay \xB7 Missing source references"
+    condition: B
+    data:
+    - refId: A
+      relativeTimeRange:
+        from: 600
+        to: 0
+      datasourceUid: prometheus
+      model:
+        expr: (sum(increase(ai_silent_total{service_name="ops-assistant"}[5m])) /
+          sum(increase(ai_requests_total{service_name="ops-assistant"}[5m])) > 0.15
+          and sum(increase(ai_silent_total{service_name="ops-assistant"}[5m])) >=
+          3 and sum(increase(ai_requests_total{service_name="ops-assistant"}[5m]))
+          >= 10) or vector(0)
+        instant: true
+        range: false
+        refId: A
+        datasource:
+          type: prometheus
+          uid: prometheus
+        intervalMs: 1000
+        maxDataPoints: 43200
+    - refId: B
+      relativeTimeRange:
+        from: 0
+        to: 0
+      datasourceUid: __expr__
+      model:
+        type: threshold
+        expression: A
+        conditions:
+        - type: query
+          evaluator:
+            type: gt
+            params:
+            - 0
+          operator:
+            type: and
+          query:
+            params:
+            - B
+          reducer:
+            type: last
+            params: []
+        refId: B
+        datasource:
+          type: __expr__
+          uid: __expr__
+        intervalMs: 1000
+        maxDataPoints: 43200
+    noDataState: OK
+    execErrState: Error
+    for: 30s
+    labels:
+      service: ops-assistant
+      severity: warning
+    annotations:
+      summary: Missing source references exceed 15% over five minutes with at least
+        ten requests and three affected.
+      description: 'http://localhost:3000/explore?schemaVersion=1&panes=%7B%22ai%22%3A+%7B%22datasource%22%3A+%22tempo%22%2C+%22queries%22%3A+%5B%7B%22refId%22%3A+%22A%22%2C+%22query%22%3A+%22%7B+resource.service.name+%3D+%5C%22ops-assistant%5C%22+%26%26+span.ai.keep+%3D+%5C%22yes%5C%22+%7D%22%2C+%22queryType%22%3A+%22traceql%22%7D%5D%2C+%22range%22%3A+%7B%22from%22%3A+%22now-30m%22%2C+%22to%22%3A+%22now%22%7D%7D%7D
+
+        http://localhost:3000/explore?schemaVersion=1&panes=%7B%22ai%22%3A+%7B%22datasource%22%3A+%22loki%22%2C+%22queries%22%3A+%5B%7B%22refId%22%3A+%22A%22%2C+%22expr%22%3A+%22%7Bservice_name%3D%5C%22ops-assistant%5C%22%7D%22%2C+%22queryType%22%3A+%22range%22%7D%5D%2C+%22range%22%3A+%7B%22from%22%3A+%22now-30m%22%2C+%22to%22%3A+%22now%22%7D%7D%7D'
+      __dashboardUid__: ops-detail
+      __panelId__: '9'
+  - uid: relay-poor
+    title: "Relay \xB7 Poor retrieval"
+    condition: B
+    data:
+    - refId: A
+      relativeTimeRange:
+        from: 600
+        to: 0
+      datasourceUid: prometheus
+      model:
+        expr: (sum(increase(ai_poor_total{service_name="ops-assistant"}[5m])) / sum(increase(ai_requests_total{service_name="ops-assistant"}[5m]))
+          > 0.2 and sum(increase(ai_poor_total{service_name="ops-assistant"}[5m]))
+          >= 3 and sum(increase(ai_requests_total{service_name="ops-assistant"}[5m]))
+          >= 10) or vector(0)
+        instant: true
+        range: false
+        refId: A
+        datasource:
+          type: prometheus
+          uid: prometheus
+        intervalMs: 1000
+        maxDataPoints: 43200
+    - refId: B
+      relativeTimeRange:
+        from: 0
+        to: 0
+      datasourceUid: __expr__
+      model:
+        type: threshold
+        expression: A
+        conditions:
+        - type: query
+          evaluator:
+            type: gt
+            params:
+            - 0
+          operator:
+            type: and
+          query:
+            params:
+            - B
+          reducer:
+            type: last
+            params: []
+        refId: B
+        datasource:
+          type: __expr__
+          uid: __expr__
+        intervalMs: 1000
+        maxDataPoints: 43200
+    noDataState: OK
+    execErrState: Error
+    for: 30s
+    labels:
+      service: ops-assistant
+      severity: warning
+    annotations:
+      summary: Poor retrieval exceed 20% over five minutes with at least ten requests
+        and three affected.
+      description: 'http://localhost:3000/explore?schemaVersion=1&panes=%7B%22ai%22%3A+%7B%22datasource%22%3A+%22tempo%22%2C+%22queries%22%3A+%5B%7B%22refId%22%3A+%22A%22%2C+%22query%22%3A+%22%7B+resource.service.name+%3D+%5C%22ops-assistant%5C%22+%26%26+span.ai.keep+%3D+%5C%22yes%5C%22+%7D%22%2C+%22queryType%22%3A+%22traceql%22%7D%5D%2C+%22range%22%3A+%7B%22from%22%3A+%22now-30m%22%2C+%22to%22%3A+%22now%22%7D%7D%7D
+
+        http://localhost:3000/explore?schemaVersion=1&panes=%7B%22ai%22%3A+%7B%22datasource%22%3A+%22loki%22%2C+%22queries%22%3A+%5B%7B%22refId%22%3A+%22A%22%2C+%22expr%22%3A+%22%7Bservice_name%3D%5C%22ops-assistant%5C%22%7D%22%2C+%22queryType%22%3A+%22range%22%7D%5D%2C+%22range%22%3A+%7B%22from%22%3A+%22now-30m%22%2C+%22to%22%3A+%22now%22%7D%7D%7D'
+      __dashboardUid__: ops-detail
+      __panelId__: '9'
+  - uid: relay-loop
+    title: "Relay \xB7 Repeated MCP calls"
+    condition: B
+    data:
+    - refId: A
+      relativeTimeRange:
+        from: 600
+        to: 0
+      datasourceUid: prometheus
+      model:
+        expr: (sum(increase(ai_loop_total{service_name="ops-assistant",route="/agent"}[5m]))
+          / sum(increase(ai_requests_total{service_name="ops-assistant",route="/agent"}[5m]))
+          > 0.15 and sum(increase(ai_loop_total{service_name="ops-assistant",route="/agent"}[5m]))
+          >= 3 and sum(increase(ai_requests_total{service_name="ops-assistant",route="/agent"}[5m]))
+          >= 10) or vector(0)
+        instant: true
+        range: false
+        refId: A
+        datasource:
+          type: prometheus
+          uid: prometheus
+        intervalMs: 1000
+        maxDataPoints: 43200
+    - refId: B
+      relativeTimeRange:
+        from: 0
+        to: 0
+      datasourceUid: __expr__
+      model:
+        type: threshold
+        expression: A
+        conditions:
+        - type: query
+          evaluator:
+            type: gt
+            params:
+            - 0
+          operator:
+            type: and
+          query:
+            params:
+            - B
+          reducer:
+            type: last
+            params: []
+        refId: B
+        datasource:
+          type: __expr__
+          uid: __expr__
+        intervalMs: 1000
+        maxDataPoints: 43200
+    noDataState: OK
+    execErrState: Error
+    for: 30s
+    labels:
+      service: ops-assistant
+      severity: warning
+    annotations:
+      summary: Repeated MCP calls exceed 15% over five minutes with at least ten requests
+        and three affected.
+      description: 'http://localhost:3000/explore?schemaVersion=1&panes=%7B%22ai%22%3A+%7B%22datasource%22%3A+%22tempo%22%2C+%22queries%22%3A+%5B%7B%22refId%22%3A+%22A%22%2C+%22query%22%3A+%22%7B+resource.service.name+%3D+%5C%22ops-assistant%5C%22+%26%26+span.ai.keep+%3D+%5C%22yes%5C%22+%7D%22%2C+%22queryType%22%3A+%22traceql%22%7D%5D%2C+%22range%22%3A+%7B%22from%22%3A+%22now-30m%22%2C+%22to%22%3A+%22now%22%7D%7D%7D
+
+        http://localhost:3000/explore?schemaVersion=1&panes=%7B%22ai%22%3A+%7B%22datasource%22%3A+%22loki%22%2C+%22queries%22%3A+%5B%7B%22refId%22%3A+%22A%22%2C+%22expr%22%3A+%22%7Bservice_name%3D%5C%22ops-assistant%5C%22%7D%22%2C+%22queryType%22%3A+%22range%22%7D%5D%2C+%22range%22%3A+%7B%22from%22%3A+%22now-30m%22%2C+%22to%22%3A+%22now%22%7D%7D%7D'
+      __dashboardUid__: ops-detail
+      __panelId__: '9'
+  - uid: relay-error
+    title: "Relay \xB7 HTTP error burst"
+    condition: B
+    data:
+    - refId: A
+      relativeTimeRange:
+        from: 600
+        to: 0
+      datasourceUid: prometheus
+      model:
+        expr: (sum(increase(ai_error_total{service_name="ops-assistant"}[5m])) / sum(increase(ai_requests_total{service_name="ops-assistant"}[5m]))
+          > 0.1 and sum(increase(ai_error_total{service_name="ops-assistant"}[5m]))
+          >= 3 and sum(increase(ai_requests_total{service_name="ops-assistant"}[5m]))
+          >= 10) or vector(0)
+        instant: true
+        range: false
+        refId: A
+        datasource:
+          type: prometheus
+          uid: prometheus
+        intervalMs: 1000
+        maxDataPoints: 43200
+    - refId: B
+      relativeTimeRange:
+        from: 0
+        to: 0
+      datasourceUid: __expr__
+      model:
+        type: threshold
+        expression: A
+        conditions:
+        - type: query
+          evaluator:
+            type: gt
+            params:
+            - 0
+          operator:
+            type: and
+          query:
+            params:
+            - B
+          reducer:
+            type: last
+            params: []
+        refId: B
+        datasource:
+          type: __expr__
+          uid: __expr__
+        intervalMs: 1000
+        maxDataPoints: 43200
+    noDataState: OK
+    execErrState: Error
+    for: 30s
+    labels:
+      service: ops-assistant
+      severity: warning
+    annotations:
+      summary: HTTP error burst exceed 10% over five minutes with at least ten requests
+        and three affected.
+      description: 'http://localhost:3000/explore?schemaVersion=1&panes=%7B%22ai%22%3A+%7B%22datasource%22%3A+%22tempo%22%2C+%22queries%22%3A+%5B%7B%22refId%22%3A+%22A%22%2C+%22query%22%3A+%22%7B+resource.service.name+%3D+%5C%22ops-assistant%5C%22+%26%26+span.ai.keep+%3D+%5C%22yes%5C%22+%7D%22%2C+%22queryType%22%3A+%22traceql%22%7D%5D%2C+%22range%22%3A+%7B%22from%22%3A+%22now-30m%22%2C+%22to%22%3A+%22now%22%7D%7D%7D
+
+        http://localhost:3000/explore?schemaVersion=1&panes=%7B%22ai%22%3A+%7B%22datasource%22%3A+%22loki%22%2C+%22queries%22%3A+%5B%7B%22refId%22%3A+%22A%22%2C+%22expr%22%3A+%22%7Bservice_name%3D%5C%22ops-assistant%5C%22%7D%22%2C+%22queryType%22%3A+%22range%22%7D%5D%2C+%22range%22%3A+%7B%22from%22%3A+%22now-30m%22%2C+%22to%22%3A+%22now%22%7D%7D%7D'
+      __dashboardUid__: ops-detail
+      __panelId__: '9'
+  - uid: relay-slow
+    title: "Relay \xB7 Slow responses"
+    condition: B
+    data:
+    - refId: A
+      relativeTimeRange:
+        from: 600
+        to: 0
+      datasourceUid: prometheus
+      model:
+        expr: (sum(increase(ai_slow_total{service_name="ops-assistant"}[5m])) / sum(increase(ai_requests_total{service_name="ops-assistant"}[5m]))
+          > 0.1 and sum(increase(ai_slow_total{service_name="ops-assistant"}[5m]))
+          >= 3 and sum(increase(ai_requests_total{service_name="ops-assistant"}[5m]))
+          >= 10) or vector(0)
+        instant: true
+        range: false
+        refId: A
+        datasource:
+          type: prometheus
+          uid: prometheus
+        intervalMs: 1000
+        maxDataPoints: 43200
+    - refId: B
+      relativeTimeRange:
+        from: 0
+        to: 0
+      datasourceUid: __expr__
+      model:
+        type: threshold
+        expression: A
+        conditions:
+        - type: query
+          evaluator:
+            type: gt
+            params:
+            - 0
+          operator:
+            type: and
+          query:
+            params:
+            - B
+          reducer:
+            type: last
+            params: []
+        refId: B
+        datasource:
+          type: __expr__
+          uid: __expr__
+        intervalMs: 1000
+        maxDataPoints: 43200
+    noDataState: OK
+    execErrState: Error
+    for: 30s
+    labels:
+      service: ops-assistant
+      severity: warning
+    annotations:
+      summary: Slow responses exceed 10% over five minutes with at least ten requests
+        and three affected.
+      description: 'http://localhost:3000/explore?schemaVersion=1&panes=%7B%22ai%22%3A+%7B%22datasource%22%3A+%22tempo%22%2C+%22queries%22%3A+%5B%7B%22refId%22%3A+%22A%22%2C+%22query%22%3A+%22%7B+resource.service.name+%3D+%5C%22ops-assistant%5C%22+%26%26+span.ai.keep+%3D+%5C%22yes%5C%22+%7D%22%2C+%22queryType%22%3A+%22traceql%22%7D%5D%2C+%22range%22%3A+%7B%22from%22%3A+%22now-30m%22%2C+%22to%22%3A+%22now%22%7D%7D%7D
+
+        http://localhost:3000/explore?schemaVersion=1&panes=%7B%22ai%22%3A+%7B%22datasource%22%3A+%22loki%22%2C+%22queries%22%3A+%5B%7B%22refId%22%3A+%22A%22%2C+%22expr%22%3A+%22%7Bservice_name%3D%5C%22ops-assistant%5C%22%7D%22%2C+%22queryType%22%3A+%22range%22%7D%5D%2C+%22range%22%3A+%7B%22from%22%3A+%22now-30m%22%2C+%22to%22%3A+%22now%22%7D%7D%7D'
+      __dashboardUid__: ops-detail
+      __panelId__: '9'
+  - uid: relay-drift-usd
+    title: "Relay \xB7 V2 cost regression"
+    condition: B
+    data:
+    - refId: A
+      relativeTimeRange:
+        from: 600
+        to: 0
+      datasourceUid: prometheus
+      model:
+        expr: (sum(increase(ai_usd_total{service_name="ops-assistant",prompt_version="v2"}[5m]))
+          / sum(increase(ai_requests_total{service_name="ops-assistant",prompt_version="v2"}[5m]))
+          > sum(increase(ai_usd_total{service_name="ops-assistant",prompt_version="v1"}[5m]))
+          / sum(increase(ai_requests_total{service_name="ops-assistant",prompt_version="v1"}[5m]))
+          * 1.5 and sum(increase(ai_requests_total{service_name="ops-assistant",prompt_version="v1"}[5m]))
+          >= 10 and sum(increase(ai_requests_total{service_name="ops-assistant",prompt_version="v2"}[5m]))
+          >= 10) or vector(0)
+        instant: true
+        range: false
+        refId: A
+        datasource:
+          type: prometheus
+          uid: prometheus
+        intervalMs: 1000
+        maxDataPoints: 43200
+    - refId: B
+      relativeTimeRange:
+        from: 0
+        to: 0
+      datasourceUid: __expr__
+      model:
+        type: threshold
+        expression: A
+        conditions:
+        - type: query
+          evaluator:
+            type: gt
+            params:
+            - 0
+          operator:
+            type: and
+          query:
+            params:
+            - B
+          reducer:
+            type: last
+            params: []
+        refId: B
+        datasource:
+          type: __expr__
+          uid: __expr__
+        intervalMs: 1000
+        maxDataPoints: 43200
+    noDataState: OK
+    execErrState: Error
+    for: 30s
+    labels:
+      service: ops-assistant
+      severity: warning
+    annotations:
+      summary: V2 cost regression over five minutes with ten or more requests per
+        version. Compare both prompt cohorts.
+      description: 'http://localhost:3000/explore?schemaVersion=1&panes=%7B%22ai%22%3A+%7B%22datasource%22%3A+%22tempo%22%2C+%22queries%22%3A+%5B%7B%22refId%22%3A+%22A%22%2C+%22query%22%3A+%22%7B+resource.service.name+%3D+%5C%22ops-assistant%5C%22+%26%26+span.ai.keep+%3D+%5C%22yes%5C%22+%7D%22%2C+%22queryType%22%3A+%22traceql%22%7D%5D%2C+%22range%22%3A+%7B%22from%22%3A+%22now-30m%22%2C+%22to%22%3A+%22now%22%7D%7D%7D
+
+        http://localhost:3000/explore?schemaVersion=1&panes=%7B%22ai%22%3A+%7B%22datasource%22%3A+%22loki%22%2C+%22queries%22%3A+%5B%7B%22refId%22%3A+%22A%22%2C+%22expr%22%3A+%22%7Bservice_name%3D%5C%22ops-assistant%5C%22%7D%22%2C+%22queryType%22%3A+%22range%22%7D%5D%2C+%22range%22%3A+%7B%22from%22%3A+%22now-30m%22%2C+%22to%22%3A+%22now%22%7D%7D%7D'
+      __dashboardUid__: ops-detail
+      __panelId__: '9'
+  - uid: relay-drift-silent
+    title: "Relay \xB7 V2 quality regression"
+    condition: B
+    data:
+    - refId: A
+      relativeTimeRange:
+        from: 600
+        to: 0
+      datasourceUid: prometheus
+      model:
+        expr: (sum(increase(ai_silent_total{service_name="ops-assistant",prompt_version="v2"}[5m]))
+          / sum(increase(ai_requests_total{service_name="ops-assistant",prompt_version="v2"}[5m]))
+          > sum(increase(ai_silent_total{service_name="ops-assistant",prompt_version="v1"}[5m]))
+          / sum(increase(ai_requests_total{service_name="ops-assistant",prompt_version="v1"}[5m]))
+          + 0.15 and sum(increase(ai_requests_total{service_name="ops-assistant",prompt_version="v1"}[5m]))
+          >= 10 and sum(increase(ai_requests_total{service_name="ops-assistant",prompt_version="v2"}[5m]))
+          >= 10) or vector(0)
+        instant: true
+        range: false
+        refId: A
+        datasource:
+          type: prometheus
+          uid: prometheus
+        intervalMs: 1000
+        maxDataPoints: 43200
+    - refId: B
+      relativeTimeRange:
+        from: 0
+        to: 0
+      datasourceUid: __expr__
+      model:
+        type: threshold
+        expression: A
+        conditions:
+        - type: query
+          evaluator:
+            type: gt
+            params:
+            - 0
+          operator:
+            type: and
+          query:
+            params:
+            - B
+          reducer:
+            type: last
+            params: []
+        refId: B
+        datasource:
+          type: __expr__
+          uid: __expr__
+        intervalMs: 1000
+        maxDataPoints: 43200
+    noDataState: OK
+    execErrState: Error
+    for: 30s
+    labels:
+      service: ops-assistant
+      severity: warning
+    annotations:
+      summary: V2 quality regression over five minutes with ten or more requests per
+        version. Compare both prompt cohorts.
+      description: 'http://localhost:3000/explore?schemaVersion=1&panes=%7B%22ai%22%3A+%7B%22datasource%22%3A+%22tempo%22%2C+%22queries%22%3A+%5B%7B%22refId%22%3A+%22A%22%2C+%22query%22%3A+%22%7B+resource.service.name+%3D+%5C%22ops-assistant%5C%22+%26%26+span.ai.keep+%3D+%5C%22yes%5C%22+%7D%22%2C+%22queryType%22%3A+%22traceql%22%7D%5D%2C+%22range%22%3A+%7B%22from%22%3A+%22now-30m%22%2C+%22to%22%3A+%22now%22%7D%7D%7D
+
+        http://localhost:3000/explore?schemaVersion=1&panes=%7B%22ai%22%3A+%7B%22datasource%22%3A+%22loki%22%2C+%22queries%22%3A+%5B%7B%22refId%22%3A+%22A%22%2C+%22expr%22%3A+%22%7Bservice_name%3D%5C%22ops-assistant%5C%22%7D%22%2C+%22queryType%22%3A+%22range%22%7D%5D%2C+%22range%22%3A+%7B%22from%22%3A+%22now-30m%22%2C+%22to%22%3A+%22now%22%7D%7D%7D'
+      __dashboardUid__: ops-detail
+      __panelId__: '9'

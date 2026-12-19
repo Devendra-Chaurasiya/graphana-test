@@ -15,6 +15,7 @@ from pydantic import BaseModel, Field
 from opentelemetry import trace
 from llm_obs import configure
 
+from . import observe as obs
 from .mcp_tools import router as mcp_router
 
 
@@ -28,7 +29,7 @@ OTLP_ENDPOINT = os.getenv("OTLP_ENDPOINT", "http://localhost:4317")
 
 ACTIVE_CHAOS_PROFILE: str | None = None
 
-tracer = trace.get_tracer("customer-support-demo")
+
 
 
 # ---------------------------------------------------------
@@ -81,7 +82,7 @@ KNOWLEDGE_BASE = [
 
 class AskRequest(BaseModel):
     question: str = Field(min_length=1, max_length=2000)
-    prompt_version: str = "v1"
+    prompt_version: str = Field(default="v1", pattern="^v[12]$")
     user_id: str = "demo-user"
     session_id: str = "demo-session"
     email: str = "alex@example.com"
@@ -146,8 +147,6 @@ def cosine_similarity(
 async def retrieve(question: str) -> list[dict[str, str]]:
     """Retrieve relevant customer-support documents."""
 
-    # TODO(attendee): Add an OpenTelemetry span around retrieval.
-    # TODO(attendee): Record retrieval duration and result count.
 
     if ACTIVE_CHAOS_PROFILE == "slow_rag":
         await asyncio.sleep(2.1)
@@ -190,8 +189,6 @@ def construct_prompt(
 ) -> str:
     """Build the prompt using retrieved knowledge-base content."""
 
-    # TODO(attendee): Add a span around prompt construction.
-    # TODO(attendee): Capture prompt version and prompt length.
 
     context = "\n".join(
         f"{document['title']}: {document['content']}"
@@ -350,8 +347,6 @@ async def execute_mcp_tool(
 ) -> dict[str, Any]:
     """Call the local MCP-style HTTP tool router."""
 
-    # TODO(attendee): Propagate traceparent across this HTTP boundary.
-    # TODO(attendee): Add a span for the outbound MCP tool call.
 
     allowed_tools = {
         "lookup_policy",
@@ -364,8 +359,15 @@ async def execute_mcp_tool(
 
     url = f"{MCP_BASE_URL}/mcp/tools/{tool_name}"
 
-    async with httpx.AsyncClient(timeout=10) as client:
-        response = await client.post(url, json=payload)
+    with obs.stage("execute_tool " + tool_name, trace.SpanKind.CLIENT) as span:
+        span.set_attributes({"gen_ai.operation.name": "execute_tool", "gen_ai.tool.name": tool_name})
+        headers = {}
+        obs.propagation.inject(headers)
+        async with httpx.AsyncClient(timeout=10) as client:
+            response = await client.post(url, json=payload, headers=headers)
+        span.set_attribute("http.response.status_code", response.status_code)
+        if response.is_error:
+            span.set_status(trace.StatusCode.ERROR)
 
     if response.is_error:
         raise HTTPException(
@@ -382,21 +384,24 @@ async def execute_mcp_tool(
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    # Minimal tracing setup for the /ask example.
-    configure(
-        service_name="customer-support-demo",
-        otlp_endpoint=OTLP_ENDPOINT,
-    )
+    if not obs.counters:
+        obs.setup(OTLP_ENDPOINT)
+        configure(
+            service_name="customer-support-demo",
+            otlp_endpoint=OTLP_ENDPOINT,
+        )
     yield
 
 
 app = FastAPI(
+    telemetry={"tracing": False},  # Explicit request spans avoid duplicate server roots.
     title="Customer Support AI Demo",
     description="Offline-first LLM observability workshop application",
     version="1.0.0",
     lifespan=lifespan,
 )
 
+app.middleware('http')(obs.monitor)
 app.include_router(mcp_router)
 
 
@@ -417,10 +422,43 @@ async def health():
 # Ask endpoint
 # ---------------------------------------------------------
 
+async def pipeline(question, version):
+    obs.record(version=version)
+    with obs.stage("retrieve") as span:
+        start = time.perf_counter()
+        documents = await retrieve(question)
+        poor = not documents or all(d not in KNOWLEDGE_BASE or not obs.relevant(question, d)
+                                    for d in documents)
+        obs.record(retrieval=(time.perf_counter() - start) * 1000, poor=int(poor))
+        span.set_attributes({"gen_ai.operation.name": "retrieval", "documents": len(documents),
+                             "retrieval.poor": poor})
+    with obs.stage("build prompt") as span:
+        prompt = construct_prompt(question, documents, version)
+        span.set_attributes({"prompt.version": version, "prompt.length": len(prompt)})
+    with obs.stage("chat " + LLM_MODE, trace.SpanKind.CLIENT) as span:
+        result = await infer(prompt, version)
+        if ACTIVE_CHAOS_PROFILE == "v2_regression":
+            result["answer"] = "Your request has been processed. Please contact support."
+        if ACTIVE_CHAOS_PROFILE == "silent_bad":
+            result["answer"] = ""
+        total = result.get("tokens", 0)
+        inputs = min(total, len(prompt.split()) // 2 * (3 if version == "v2" else 1))
+        outputs = total - inputs
+        usd = (inputs * 0.15 + outputs * 0.60) / 1_000_000
+        obs.record(input_tokens=inputs, output_tokens=outputs, usd=usd,
+                   ttft=result.get("ttft_ms", 0), silent=int(obs.unsupported(result["answer"], documents)))
+        span.set_attributes({"gen_ai.operation.name": "chat", "gen_ai.provider.name": LLM_MODE,
+                             "gen_ai.request.model": result.get("model", LLM_MODE),
+                             "gen_ai.usage.input_tokens": inputs, "gen_ai.usage.output_tokens": outputs,
+                             "ai.cost.usd": usd, "prompt.version": version})
+    return documents, result
+
+
 @app.post("/ask")
 async def ask(request: AskRequest):
     """Basic customer-support question endpoint."""
 
+    obs.record(version=request.prompt_version)
     if ACTIVE_CHAOS_PROFILE == "rate_limit":
         raise HTTPException(status_code=429, detail="Simulated rate limit")
 
@@ -429,42 +467,13 @@ async def ask(request: AskRequest):
         else request.prompt_version
     )
 
-    # This is intentionally the only endpoint with a starter span.
-    with tracer.start_as_current_span("customer_support.ask") as span:
-        span.set_attribute("http.route", "/ask")
-        span.set_attribute("prompt.version", effective_prompt_version)
+    documents, result = await pipeline(request.question, effective_prompt_version)
+    return {**result, "retrieved_documents": len(documents), "prompt_version": effective_prompt_version}
 
-        documents = await retrieve(request.question)
-
-        prompt = construct_prompt(
-            request.question,
-            documents,
-            effective_prompt_version,
-        )
-
-        result = await infer(prompt, effective_prompt_version)
-
-        if ACTIVE_CHAOS_PROFILE == "silent_bad":
-            result["answer"] = ""
-
-        if ACTIVE_CHAOS_PROFILE == "v2_regression":
-            result["answer"] = (
-                "Your request has been processed. Please contact support."
-            )
-
-        return {
-            **result,
-            "retrieved_documents": len(documents),
-            "prompt_version": effective_prompt_version,
-        }
-
-
-# ---------------------------------------------------------
-# RAG endpoint
-# ---------------------------------------------------------
 
 @app.post("/rag")
 async def rag(request: AskRequest):
+    obs.record(version=request.prompt_version)
     if ACTIVE_CHAOS_PROFILE == "rate_limit":
         raise HTTPException(status_code=429, detail="Simulated rate limit")
 
@@ -473,24 +482,8 @@ async def rag(request: AskRequest):
         else request.prompt_version
     )
 
-    # TODO(attendee): Instrument retrieval and prompt construction.
-    documents = await retrieve(request.question)
+    documents, result = await pipeline(request.question, effective_prompt_version)
 
-    prompt = construct_prompt(
-        request.question,
-        documents,
-        effective_prompt_version,
-    )
-
-    result = await infer(prompt, effective_prompt_version)
-
-    if ACTIVE_CHAOS_PROFILE == "v2_regression":
-        result["answer"] = (
-            "Your request has been processed. Please contact support."
-        )
-
-    if ACTIVE_CHAOS_PROFILE == "silent_bad":
-        result["answer"] = ""
 
     return {
         **result,
@@ -506,6 +499,7 @@ async def agent(
     request: AgentRequest,
     traceparent: str | None = Header(default=None),
 ):
+    obs.record(version=request.prompt_version)
     if ACTIVE_CHAOS_PROFILE == "rate_limit":
         raise HTTPException(status_code=429, detail="Simulated rate limit")
 
@@ -514,16 +508,7 @@ async def agent(
         else request.prompt_version
     )
 
-    # TODO(attendee): Instrument the agent pipeline.
-    documents = await retrieve(request.question)
-
-    prompt = construct_prompt(
-        request.question,
-        documents,
-        effective_prompt_version,
-    )
-
-    result = await infer(prompt, effective_prompt_version)
+    documents, result = await pipeline(request.question, effective_prompt_version)
 
     question_lower = request.question.lower()
 
@@ -547,20 +532,14 @@ async def agent(
         3 if ACTIVE_CHAOS_PROFILE == "mcp_retry_loop" else 1
     )
 
-    for _ in range(retry_count):
+    for attempt in range(retry_count):
+        obs.record(tools=attempt + 1)
         tool_result = await execute_mcp_tool(
             tool_name,
             tool_payload,
             incoming_traceparent=traceparent,
         )
 
-    if ACTIVE_CHAOS_PROFILE == "v2_regression":
-        result["answer"] = (
-            "Your request has been processed. Please contact support."
-        )
-
-    if ACTIVE_CHAOS_PROFILE == "silent_bad":
-        result["answer"] = ""
 
     return {
         **result,

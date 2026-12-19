@@ -1,12 +1,15 @@
 services:
   otel-lgtm:
     image: grafana/otel-lgtm:latest
-    mem_limit: 1g
+    mem_limit: 2g
     ports:
-      - "3000:3000"
-      - "4317:4317"
-      - "4318:4318"
+      - "127.0.0.1:3000:3000"
+      - "127.0.0.1:4317:4317"
+      - "127.0.0.1:4318:4318"
     volumes:
+      - ./dashboards/provisioning/dashboards/ps4.yaml:/otel-lgtm/grafana/conf/provisioning/dashboards/ps4.yaml
+      - ./dashboards/provisioning/alerting:/otel-lgtm/grafana/conf/provisioning/alerting
+      - ./dashboards/json:/ps4
       - ./docker/otel-lgtm/otelcol-config.yaml:/otel-lgtm/otelcol-config.yaml
       - ./dashboards/provisioning/datasources:/otel-lgtm/grafana/conf/provisioning/datasources
 
@@ -16,9 +19,58 @@ services:
       dockerfile: demo/Dockerfile
     mem_limit: 256m
     ports:
-      - "8000:8000"
+      - "127.0.0.1:8000:8000"
     environment:
+      OTEL_BSP_SCHEDULE_DELAY: 500
       LLM_MODE: mock
       OTLP_ENDPOINT: http://otel-lgtm:4317
     depends_on:
       - otel-lgtm
+
+  grafana-mcp:
+    image: grafana/mcp-grafana:latest
+    command: ["--transport", "streamable-http", "--address", "0.0.0.0:8001", "--allowed-hosts", "localhost:8001,127.0.0.1:8001,grafana-mcp:8001,localhost,127.0.0.1,grafana-mcp", "--disable-write", "--enabled-tools", "prometheus,loki,tempo,datasource,dashboard,alerting"]
+    environment:
+      GRAFANA_USAGE_STATS: disabled
+      GRAFANA_URL: http://otel-lgtm:3000
+    ports:
+      - "127.0.0.1:8001:8001"
+    depends_on: [otel-lgtm]
+
+  library:
+    build: &live-build
+      context: .
+      dockerfile: demo/Dockerfile
+    command: ["/app/.venv/bin/python", "-m", "demo.library"]
+    environment:
+      GITHUB_REPO: ${GITHUB_REPO:-Devendra-Chaurasiya/graphana-test}
+    volumes:
+      - ./README.md:/library/overview.md:ro
+      - ./docs/instrumentation.md:/library/instrumentation.md:ro
+      - ./docs/demo-guide.md:/library/demo-guide.md:ro
+      - ./dashboards/README.md:/library/operations.md:ro
+
+  assistant:
+    build: *live-build
+    command: ["/app/.venv/bin/uvicorn","demo.live:app","--host","0.0.0.0","--port","8080","--no-access-log"]
+    ports: ["127.0.0.1:8080:8080"]
+    volumes:
+      - relay-data:/relay/data
+      - relay-private:/relay/private
+    environment:
+      RELAY_STORAGE: /relay
+      OTLP_ENDPOINT: http://otel-lgtm:4317
+      OTEL_BSP_SCHEDULE_DELAY: 500
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      OPENAI_MODEL: ${OPENAI_MODEL:-gpt-6-luna}
+      GITHUB_CLIENT_ID: ${GITHUB_CLIENT_ID:-}
+      GITHUB_TOKEN: ${GITHUB_TOKEN:-}
+      GITHUB_REPO: ${GITHUB_REPO:-Devendra-Chaurasiya/graphana-test}
+      INPUT_USD_PER_MILLION: ${INPUT_USD_PER_MILLION:-}
+      OUTPUT_USD_PER_MILLION: ${OUTPUT_USD_PER_MILLION:-}
+      EMBED_USD_PER_MILLION: ${EMBED_USD_PER_MILLION:-}
+    depends_on: [library, grafana-mcp]
+
+volumes:
+  relay-data:
+  relay-private:

@@ -14,7 +14,7 @@ from mcp import ClientSession
 from mcp.client.streamable_http import streamable_http_client
 from opentelemetry import trace
 
-from . import observe as obs
+from . import observe as obs, costs
 
 REPO = os.getenv("GITHUB_REPO", "Devendra-Chaurasiya/graphana-test")
 OWNER, NAME = REPO.split("/")
@@ -144,8 +144,10 @@ async def retrieve(question, client, embedding, stats):
             r = await client.post("embeddings",json={"model":embedding,"input":inputs})
             r.raise_for_status()
             body = r.json()
-            stats["embedding_tokens"] = body["usage"]["total_tokens"]
-            model.set_attribute("gen_ai.usage.input_tokens",stats["embedding_tokens"])
+            count = body["usage"]["total_tokens"]
+            stats["embedding_tokens"] = stats.get("embedding_tokens",0) + count
+            costs.record_embedding(stats,embedding,count)
+            model.set_attribute("gen_ai.usage.input_tokens",count)
         vectors = [unit(row["embedding"]) for row in sorted(body["data"],key=lambda row:row["index"])]
         if len(vectors) != len(inputs):
             raise HTTPException(502,"Embedding response was incomplete.")

@@ -23,7 +23,7 @@ routes = {"/agent", "/ask", "/rag"}
 faults = ("silent", "poor", "loop", "slow", "expensive", "error")
 
 
-def setup(endpoint, service="ops-assistant"):
+def setup(endpoint, service="customer-support-demo"):
     global logger, inspections, mcp_status, mcp_catalog, mcp_enabled, mcp_calls
     if counters:
         return
@@ -51,9 +51,30 @@ def setup(endpoint, service="ops-assistant"):
     for route in routes:
         for version in ("v1", "v2"):
             for name, counter in counters.items():
-                if service == "ops-assistant" and name in ("usd", "inr"):
-                    continue
                 counter.add(0, {"route": route, "prompt_version": version})
+
+
+def record(**fields):
+    stats = current.get()
+    if stats is not None:
+        stats.update(fields)
+
+
+def relevant(question, doc):
+    # Topic stems match the four mock support articles, including common synonyms.
+    topics = {"refund-policy": ("refund", "return", "purchase"),
+              "billing-sla": ("bill", "charg", "pay", "invoice"),
+              "pricing-tiers": ("pric", "plan", "cost", "pro ", "tier"),
+              "ticket-escalation": ("ticket", "escalat", "urgent", "access")}
+    return any(stem in question.lower() + " " for stem in topics.get(doc["id"], ()))
+
+
+def unsupported(answer, documents):
+    # Conservative lexical proxy for the small mock knowledge base.
+    words = lambda text: set(re.findall(r"[a-z]{4,}|[0-9]+", text.lower()))
+    evidence = words(" ".join(d["content"] for d in documents))
+    terms = words(answer) - {"that", "this", "your", "with", "have", "please", "support"}
+    return not terms or len(terms & evidence) / len(terms) < 0.3
 
 
 def finish(span, route, stats, code, duration):
@@ -79,8 +100,13 @@ def finish(span, route, stats, code, duration):
             histogram.record(stats[key], labels)
     event = dict(labels, status=code, ms=round(duration, 1), usd=cost,
                  calls=stats.get("tools", 0), outcome=",".join(flags) or "ok")
+    for field in ("chat_model","embedding_model","chat_usd","embedding_usd"):
+        if field in stats:
+            event[field] = stats[field]
     if stats.get("unpriced"):
         del event["usd"]
+    elif "usd" in stats:
+        event["inr"] = cost * 85
     if "tool_path" in stats:
         from .agent_tools import label
         steps = stats["tool_path"]

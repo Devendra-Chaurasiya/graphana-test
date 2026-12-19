@@ -1,0 +1,1623 @@
+{
+  "uid": "ops-live",
+  "title": "Relay",
+  "tags": [
+    "Relay",
+    "Live"
+  ],
+  "schemaVersion": 39,
+  "description": "Live AI requests only. Direct source reads are shown separately.",
+  "refresh": "10s",
+  "time": {
+    "from": "now-30m",
+    "to": "now"
+  },
+  "links": [
+    {
+      "type": "link",
+      "title": "MCP servers",
+      "url": "/d/relay-mcp/relay-mcp",
+      "keepTime": true
+    },
+    {
+      "type": "link",
+      "title": "Open assistant",
+      "url": "http://localhost:8080",
+      "targetBlank": true
+    },
+    {
+      "type": "link",
+      "title": "Performance & traces",
+      "url": "/d/ops-detail/relay-performance",
+      "keepTime": true
+    },
+    {
+      "type": "link",
+      "title": "Fault traces",
+      "url": "http://localhost:3000/explore?schemaVersion=1&panes=%7B%22ai%22%3A+%7B%22datasource%22%3A+%22tempo%22%2C+%22queries%22%3A+%5B%7B%22refId%22%3A+%22A%22%2C+%22query%22%3A+%22%7B+resource.service.name+%3D+%5C%22ops-assistant%5C%22+%26%26+span.ai.keep+%3D+%5C%22yes%5C%22+%7D%22%2C+%22queryType%22%3A+%22traceql%22%7D%5D%2C+%22range%22%3A+%7B%22from%22%3A+%22now-30m%22%2C+%22to%22%3A+%22now%22%7D%7D%7D",
+      "targetBlank": true
+    },
+    {
+      "type": "link",
+      "title": "Request logs",
+      "url": "http://localhost:3000/explore?schemaVersion=1&panes=%7B%22ai%22%3A+%7B%22datasource%22%3A+%22loki%22%2C+%22queries%22%3A+%5B%7B%22refId%22%3A+%22A%22%2C+%22expr%22%3A+%22%7Bservice_name%3D%5C%22ops-assistant%5C%22%7D%22%2C+%22queryType%22%3A+%22range%22%7D%5D%2C+%22range%22%3A+%7B%22from%22%3A+%22now-30m%22%2C+%22to%22%3A+%22now%22%7D%7D%7D",
+      "targetBlank": true
+    },
+    {
+      "type": "link",
+      "title": "Alert rules",
+      "url": "http://localhost:3000/alerting/list",
+      "targetBlank": true
+    },
+    {
+      "type": "link",
+      "title": "Reset filters",
+      "url": "/d/ops-live/relay?var-endpoint=All&var-prompt=All&from=now-30m&to=now"
+    }
+  ],
+  "panels": [
+    {
+      "id": 1,
+      "title": "API requests",
+      "type": "stat",
+      "description": "Estimated requests during the selected period.",
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 6,
+        "h": 3
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "sum(increase(ai_requests_total{service_name=\"ops-assistant\",route=~\"${endpoint:regex}\",prompt_version=~\"${prompt:regex}\"}[$__range]))",
+          "legendFormat": "API requests",
+          "instant": true,
+          "range": false,
+          "format": "time_series"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "decimals": 0,
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "#57B4FF"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "graphMode": "none",
+        "colorMode": "value",
+        "textMode": "value",
+        "justifyMode": "center",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "values": false
+        }
+      }
+    },
+    {
+      "id": 2,
+      "title": "HTTP success",
+      "type": "stat",
+      "description": "Includes successful HTTP responses with quality issues.",
+      "gridPos": {
+        "x": 6,
+        "y": 0,
+        "w": 6,
+        "h": 3
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "1 - sum(increase(ai_error_total{service_name=\"ops-assistant\",route=~\"${endpoint:regex}\",prompt_version=~\"${prompt:regex}\"}[$__range])) / sum(increase(ai_requests_total{service_name=\"ops-assistant\",route=~\"${endpoint:regex}\",prompt_version=~\"${prompt:regex}\"}[$__range]))",
+          "legendFormat": "HTTP success",
+          "instant": true,
+          "range": false,
+          "format": "time_series"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percentunit",
+          "decimals": 1,
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "#29D8C0"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "graphMode": "none",
+        "colorMode": "value",
+        "textMode": "value",
+        "justifyMode": "center",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "values": false
+        }
+      }
+    },
+    {
+      "id": 3,
+      "title": "Missing citations",
+      "type": "stat",
+      "description": "Answers with sources but no matching reference. This is a citation heuristic.",
+      "gridPos": {
+        "x": 12,
+        "y": 0,
+        "w": 6,
+        "h": 3
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "sum(increase(ai_silent_total{service_name=\"ops-assistant\",route=~\"${endpoint:regex}\",prompt_version=~\"${prompt:regex}\"}[$__range]))",
+          "legendFormat": "Missing citations",
+          "instant": true,
+          "range": false,
+          "format": "time_series"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "decimals": 0,
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "#EF77B9"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "graphMode": "none",
+        "colorMode": "value",
+        "textMode": "value",
+        "justifyMode": "center",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "values": false
+        }
+      }
+    },
+    {
+      "id": 4,
+      "title": "Estimated inference cost",
+      "type": "stat",
+      "description": "Priced requests in this time range at \u20b985 per USD. Earlier requests without prices are excluded.",
+      "gridPos": {
+        "x": 18,
+        "y": 0,
+        "w": 6,
+        "h": 3
+      },
+      "datasource": {
+        "type": "loki",
+        "uid": "loki"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "loki",
+            "uid": "loki"
+          },
+          "refId": "A",
+          "expr": "sum (sum_over_time({service_name=\"ops-assistant\"} | json amount=\"inr\", endpoint_name=\"route\", version_name=\"prompt_version\" | endpoint_name=~\"${endpoint:regex}\" | version_name=~\"${prompt:regex}\" | amount!=\"\" | unwrap amount | __error__=\"\" [$__range]))",
+          "queryType": "instant"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "currencyINR",
+          "decimals": 6,
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "#BEA1FF"
+          },
+          "noValue": "No priced requests"
+        },
+        "overrides": []
+      },
+      "options": {
+        "graphMode": "none",
+        "colorMode": "value",
+        "textMode": "value",
+        "justifyMode": "center",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "values": false
+        }
+      }
+    },
+    {
+      "id": 5,
+      "title": "Request share by endpoint",
+      "type": "piechart",
+      "description": "Request volume for each endpoint over the selected time range.",
+      "gridPos": {
+        "x": 0,
+        "y": 3,
+        "w": 10,
+        "h": 9
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "sum by (route)(increase(ai_requests_total{service_name=\"ops-assistant\",route=~\"${endpoint:regex}\",prompt_version=~\"${prompt:regex}\"}[$__range]))",
+          "legendFormat": "{{route}}",
+          "instant": true,
+          "range": false,
+          "format": "time_series"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "decimals": 0,
+          "color": {
+            "mode": "palette-classic"
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "/ask"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#57B4FF"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "/rag"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#29D8C0"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "/agent"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#BEA1FF"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "pieType": "donut",
+        "displayLabels": [],
+        "legend": {
+          "displayMode": "table",
+          "placement": "right",
+          "showLegend": true,
+          "values": [
+            "value",
+            "percent"
+          ]
+        },
+        "tooltip": {
+          "mode": "single"
+        },
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "values": false
+        }
+      }
+    },
+    {
+      "id": 6,
+      "title": "Issue timeline",
+      "type": "timeseries",
+      "description": "Rolling counts over Grafana\u2019s rate interval. One request can have several issues. Click a legend item to isolate a signal.",
+      "gridPos": {
+        "x": 10,
+        "y": 3,
+        "w": 14,
+        "h": 9
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "sum(increase(ai_error_total{service_name=\"ops-assistant\",route=~\"${endpoint:regex}\",prompt_version=~\"${prompt:regex}\"}[$__rate_interval]))",
+          "legendFormat": "HTTP errors",
+          "instant": false,
+          "range": true,
+          "format": "time_series"
+        },
+        {
+          "refId": "B",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "sum(increase(ai_poor_total{service_name=\"ops-assistant\",route=~\"${endpoint:regex}\",prompt_version=~\"${prompt:regex}\"}[$__rate_interval]))",
+          "legendFormat": "Poor retrieval",
+          "instant": false,
+          "range": true,
+          "format": "time_series"
+        },
+        {
+          "refId": "C",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "sum(increase(ai_silent_total{service_name=\"ops-assistant\",route=~\"${endpoint:regex}\",prompt_version=~\"${prompt:regex}\"}[$__rate_interval]))",
+          "legendFormat": "Missing citations",
+          "instant": false,
+          "range": true,
+          "format": "time_series"
+        },
+        {
+          "refId": "D",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "sum(increase(ai_loop_total{service_name=\"ops-assistant\",route=~\"${endpoint:regex}\",prompt_version=~\"${prompt:regex}\"}[$__rate_interval]))",
+          "legendFormat": "MCP loops",
+          "instant": false,
+          "range": true,
+          "format": "time_series"
+        },
+        {
+          "refId": "E",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "sum(increase(ai_slow_total{service_name=\"ops-assistant\",route=~\"${endpoint:regex}\",prompt_version=~\"${prompt:regex}\"}[$__rate_interval]))",
+          "legendFormat": "Slow requests",
+          "instant": false,
+          "range": true,
+          "format": "time_series"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "decimals": 0,
+          "min": 0,
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "lineWidth": 2,
+            "fillOpacity": 15,
+            "gradientMode": "opacity",
+            "showPoints": "never",
+            "lineInterpolation": "smooth",
+            "axisLabel": "Affected requests"
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "HTTP errors"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#FF657F"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Poor retrieval"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#F3D265"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Missing citations"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#EF77B9"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "MCP loops"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#BEA1FF"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Slow requests"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#FF9853"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "legend": {
+          "showLegend": true,
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      }
+    },
+    {
+      "id": 7,
+      "title": "API endpoints \u00b7 ops-assistant",
+      "type": "table",
+      "description": "Select an endpoint to focus the overview. Issue counts overlap. Slow requests take at least 1.5 seconds.",
+      "gridPos": {
+        "x": 0,
+        "y": 12,
+        "w": 24,
+        "h": 6
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "sum by (route)(increase(ai_requests_total{service_name=\"ops-assistant\",route=~\"${endpoint:regex}\",prompt_version=~\"${prompt:regex}\"}[$__range]))",
+          "legendFormat": "Requests",
+          "instant": true,
+          "range": false,
+          "format": "table"
+        },
+        {
+          "refId": "B",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "sum by (route)(increase(ai_error_total{service_name=\"ops-assistant\",route=~\"${endpoint:regex}\",prompt_version=~\"${prompt:regex}\"}[$__range]))",
+          "legendFormat": "HTTP errors",
+          "instant": true,
+          "range": false,
+          "format": "table"
+        },
+        {
+          "refId": "C",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "sum by (route)(increase(ai_poor_total{service_name=\"ops-assistant\",route=~\"${endpoint:regex}\",prompt_version=~\"${prompt:regex}\"}[$__range]))",
+          "legendFormat": "Poor retrieval",
+          "instant": true,
+          "range": false,
+          "format": "table"
+        },
+        {
+          "refId": "D",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "sum by (route)(increase(ai_silent_total{service_name=\"ops-assistant\",route=~\"${endpoint:regex}\",prompt_version=~\"${prompt:regex}\"}[$__range]))",
+          "legendFormat": "Suspect",
+          "instant": true,
+          "range": false,
+          "format": "table"
+        },
+        {
+          "refId": "E",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "sum by (route)(increase(ai_loop_total{service_name=\"ops-assistant\",route=~\"${endpoint:regex}\",prompt_version=~\"${prompt:regex}\"}[$__range]))",
+          "legendFormat": "MCP loops",
+          "instant": true,
+          "range": false,
+          "format": "table"
+        },
+        {
+          "refId": "F",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "sum by (route)(increase(ai_slow_total{service_name=\"ops-assistant\",route=~\"${endpoint:regex}\",prompt_version=~\"${prompt:regex}\"}[$__range]))",
+          "legendFormat": "Slow",
+          "instant": true,
+          "range": false,
+          "format": "table"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "\u2014",
+          "custom": {
+            "align": "auto",
+            "minWidth": 80
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Endpoint"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 120
+              },
+              {
+                "id": "custom.filterable",
+                "value": true
+              },
+              {
+                "id": "links",
+                "value": [
+                  {
+                    "title": "Inspect endpoint",
+                    "url": "/d/ops-live/relay?var-endpoint=${__value.raw}&${prompt:queryparam}&${__url_time_range}"
+                  }
+                ]
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#57B4FF"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Requests"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "short"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              },
+              {
+                "id": "custom.align",
+                "value": "right"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "HTTP errors"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "short"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              },
+              {
+                "id": "custom.align",
+                "value": "right"
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-text"
+                }
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "thresholds"
+                }
+              },
+              {
+                "id": "thresholds",
+                "value": {
+                  "mode": "absolute",
+                  "steps": [
+                    {
+                      "value": null,
+                      "color": "#A7B4C7"
+                    },
+                    {
+                      "value": 0.5,
+                      "color": "#FF9853"
+                    }
+                  ]
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Poor retrieval"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "short"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              },
+              {
+                "id": "custom.align",
+                "value": "right"
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-text"
+                }
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "thresholds"
+                }
+              },
+              {
+                "id": "thresholds",
+                "value": {
+                  "mode": "absolute",
+                  "steps": [
+                    {
+                      "value": null,
+                      "color": "#A7B4C7"
+                    },
+                    {
+                      "value": 0.5,
+                      "color": "#FF9853"
+                    }
+                  ]
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Suspect"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "short"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              },
+              {
+                "id": "custom.align",
+                "value": "right"
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-text"
+                }
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "thresholds"
+                }
+              },
+              {
+                "id": "thresholds",
+                "value": {
+                  "mode": "absolute",
+                  "steps": [
+                    {
+                      "value": null,
+                      "color": "#A7B4C7"
+                    },
+                    {
+                      "value": 0.5,
+                      "color": "#FF9853"
+                    }
+                  ]
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "MCP loops"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "short"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              },
+              {
+                "id": "custom.align",
+                "value": "right"
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-text"
+                }
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "thresholds"
+                }
+              },
+              {
+                "id": "thresholds",
+                "value": {
+                  "mode": "absolute",
+                  "steps": [
+                    {
+                      "value": null,
+                      "color": "#A7B4C7"
+                    },
+                    {
+                      "value": 0.5,
+                      "color": "#FF9853"
+                    }
+                  ]
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Slow"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "short"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              },
+              {
+                "id": "custom.align",
+                "value": "right"
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-text"
+                }
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "thresholds"
+                }
+              },
+              {
+                "id": "thresholds",
+                "value": {
+                  "mode": "absolute",
+                  "steps": [
+                    {
+                      "value": null,
+                      "color": "#A7B4C7"
+                    },
+                    {
+                      "value": 0.5,
+                      "color": "#FF9853"
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm",
+        "sortBy": [
+          {
+            "displayName": "Requests",
+            "desc": true
+          }
+        ]
+      },
+      "transformations": [
+        {
+          "id": "joinByField",
+          "options": {
+            "byField": "route",
+            "mode": "outerTabular"
+          }
+        },
+        {
+          "id": "organize",
+          "options": {
+            "excludeByName": {
+              "Time 1": true,
+              "Time 2": true,
+              "Time 3": true,
+              "Time 4": true,
+              "Time 5": true,
+              "Time 6": true,
+              "Time": true
+            },
+            "renameByName": {
+              "route": "Endpoint",
+              "Value #A": "Requests",
+              "Value #B": "HTTP errors",
+              "Value #C": "Poor retrieval",
+              "Value #D": "Suspect",
+              "Value #E": "MCP loops",
+              "Value #F": "Slow"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": 8,
+      "title": "Performance and cost",
+      "type": "table",
+      "description": "Latency percentiles and estimated model usage for each API endpoint. A dash means no sample.",
+      "gridPos": {
+        "x": 0,
+        "y": 18,
+        "w": 24,
+        "h": 6
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "histogram_quantile(0.95, sum by (route,le) (rate(ai_latency_ms_bucket{service_name=\"ops-assistant\",route=~\"${endpoint:regex}\",prompt_version=~\"${prompt:regex}\"}[$__range])))",
+          "legendFormat": "P95 latency",
+          "instant": true,
+          "range": false,
+          "format": "table"
+        },
+        {
+          "refId": "B",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "histogram_quantile(0.95, sum by (route,le) (rate(ai_ttft_ms_bucket{service_name=\"ops-assistant\",route=~\"${endpoint:regex}\",prompt_version=~\"${prompt:regex}\"}[$__range])))",
+          "legendFormat": "P95 first token",
+          "instant": true,
+          "range": false,
+          "format": "table"
+        },
+        {
+          "refId": "C",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "sum by (route)(increase(ai_input_tokens_total{service_name=\"ops-assistant\",route=~\"${endpoint:regex}\",prompt_version=~\"${prompt:regex}\"}[$__range]))",
+          "legendFormat": "Input tokens",
+          "instant": true,
+          "range": false,
+          "format": "table"
+        },
+        {
+          "refId": "D",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "sum by (route)(increase(ai_output_tokens_total{service_name=\"ops-assistant\",route=~\"${endpoint:regex}\",prompt_version=~\"${prompt:regex}\"}[$__range]))",
+          "legendFormat": "Output tokens",
+          "instant": true,
+          "range": false,
+          "format": "table"
+        },
+        {
+          "refId": "E",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "sum by (route)(increase(ai_usd_total{service_name=\"ops-assistant\",route=~\"${endpoint:regex}\",prompt_version=~\"${prompt:regex}\"}[$__range]))",
+          "legendFormat": "USD",
+          "instant": true,
+          "range": false,
+          "format": "table"
+        },
+        {
+          "refId": "F",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "sum by (route)(increase(ai_inr_total{service_name=\"ops-assistant\",route=~\"${endpoint:regex}\",prompt_version=~\"${prompt:regex}\"}[$__range]))",
+          "legendFormat": "INR",
+          "instant": true,
+          "range": false,
+          "format": "table"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "\u2014",
+          "custom": {
+            "align": "auto",
+            "minWidth": 80
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Endpoint"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 120
+              },
+              {
+                "id": "custom.filterable",
+                "value": true
+              },
+              {
+                "id": "links",
+                "value": [
+                  {
+                    "title": "Inspect endpoint",
+                    "url": "/d/ops-live/relay?var-endpoint=${__value.raw}&${prompt:queryparam}&${__url_time_range}"
+                  }
+                ]
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#57B4FF"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "P95 latency"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "ms"
+              },
+              {
+                "id": "decimals",
+                "value": 1
+              },
+              {
+                "id": "custom.align",
+                "value": "right"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "P95 first token"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "ms"
+              },
+              {
+                "id": "decimals",
+                "value": 1
+              },
+              {
+                "id": "custom.align",
+                "value": "right"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Input tokens"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "short"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              },
+              {
+                "id": "custom.align",
+                "value": "right"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Output tokens"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "short"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              },
+              {
+                "id": "custom.align",
+                "value": "right"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "USD"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "currencyUSD"
+              },
+              {
+                "id": "decimals",
+                "value": 6
+              },
+              {
+                "id": "custom.align",
+                "value": "right"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "INR"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "currencyINR"
+              },
+              {
+                "id": "decimals",
+                "value": 4
+              },
+              {
+                "id": "custom.align",
+                "value": "right"
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm",
+        "sortBy": [
+          {
+            "displayName": "P95 latency",
+            "desc": true
+          }
+        ]
+      },
+      "transformations": [
+        {
+          "id": "joinByField",
+          "options": {
+            "byField": "route",
+            "mode": "outerTabular"
+          }
+        },
+        {
+          "id": "organize",
+          "options": {
+            "excludeByName": {
+              "Time 1": true,
+              "Time 2": true,
+              "Time 3": true,
+              "Time 4": true,
+              "Time 5": true,
+              "Time 6": true,
+              "Time": true
+            },
+            "renameByName": {
+              "route": "Endpoint",
+              "Value #A": "P95 latency",
+              "Value #B": "P95 first token",
+              "Value #C": "Input tokens",
+              "Value #D": "Output tokens",
+              "Value #E": "USD",
+              "Value #F": "INR"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": 9,
+      "title": "Direct MCP reads by source",
+      "type": "piechart",
+      "description": "Successful evidence lookups, independent of model requests and endpoint filters.",
+      "gridPos": {
+        "x": 0,
+        "y": 24,
+        "w": 10,
+        "h": 8
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "sum by (source) (increase(relay_inspections_total{service_name=\"ops-assistant\"}[$__range]))",
+          "legendFormat": "{{source}}",
+          "instant": true,
+          "range": false,
+          "format": "time_series"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "decimals": 0,
+          "color": {
+            "mode": "palette-classic"
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "/ask"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#57B4FF"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "/rag"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#29D8C0"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "/agent"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#BEA1FF"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "pieType": "donut",
+        "displayLabels": [],
+        "legend": {
+          "displayMode": "table",
+          "placement": "right",
+          "showLegend": true,
+          "values": [
+            "value",
+            "percent"
+          ]
+        },
+        "tooltip": {
+          "mode": "single"
+        },
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "values": false
+        }
+      }
+    },
+    {
+      "id": 10,
+      "title": "Tokens by operation",
+      "type": "timeseries",
+      "description": "Model-reported usage over each rate interval.",
+      "gridPos": {
+        "x": 10,
+        "y": 24,
+        "w": 14,
+        "h": 8
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "sum(increase(ai_input_tokens_total{service_name=\"ops-assistant\",route=~\"${endpoint:regex}\",prompt_version=~\"${prompt:regex}\"}[$__rate_interval]))",
+          "legendFormat": "Input",
+          "instant": false,
+          "range": true,
+          "format": "time_series"
+        },
+        {
+          "refId": "B",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "sum(increase(ai_output_tokens_total{service_name=\"ops-assistant\",route=~\"${endpoint:regex}\",prompt_version=~\"${prompt:regex}\"}[$__rate_interval]))",
+          "legendFormat": "Output",
+          "instant": false,
+          "range": true,
+          "format": "time_series"
+        },
+        {
+          "refId": "C",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "sum(increase(ai_embedding_tokens_total{service_name=\"ops-assistant\",route=~\"${endpoint:regex}\",prompt_version=~\"${prompt:regex}\"}[$__rate_interval]))",
+          "legendFormat": "Embedding",
+          "instant": false,
+          "range": true,
+          "format": "time_series"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "decimals": 0,
+          "min": 0,
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "lineWidth": 2,
+            "fillOpacity": 15,
+            "gradientMode": "opacity",
+            "showPoints": "never",
+            "lineInterpolation": "smooth",
+            "axisLabel": "Tokens"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "showLegend": true,
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      }
+    },
+    {
+      "id": 11,
+      "title": "Cost by model \u00b7 USD",
+      "type": "stat",
+      "description": "Chat and embedding spend based on reported usage. Excludes unknown prices.",
+      "gridPos": {
+        "x": 0,
+        "y": 32,
+        "w": 12,
+        "h": 8
+      },
+      "datasource": {
+        "type": "loki",
+        "uid": "loki"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "loki",
+            "uid": "loki"
+          },
+          "refId": "A",
+          "expr": "sum by (model) (sum_over_time({service_name=\"ops-assistant\"} | json amount=\"chat_usd\", endpoint_name=\"route\", version_name=\"prompt_version\", model=\"chat_model\" | endpoint_name=~\"${endpoint:regex}\" | version_name=~\"${prompt:regex}\" | amount!=\"\" | unwrap amount | __error__=\"\" [$__range]))",
+          "queryType": "instant",
+          "legendFormat": "{{model}}"
+        },
+        {
+          "datasource": {
+            "type": "loki",
+            "uid": "loki"
+          },
+          "refId": "B",
+          "expr": "sum by (model) (sum_over_time({service_name=\"ops-assistant\"} | json amount=\"embedding_usd\", endpoint_name=\"route\", version_name=\"prompt_version\", model=\"embedding_model\" | endpoint_name=~\"${endpoint:regex}\" | version_name=~\"${prompt:regex}\" | amount!=\"\" | unwrap amount | __error__=\"\" [$__range]))",
+          "queryType": "instant",
+          "legendFormat": "{{model}}"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "currencyUSD",
+          "decimals": 8,
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "#BEA1FF"
+          },
+          "noValue": "No priced requests"
+        },
+        "overrides": []
+      },
+      "options": {
+        "graphMode": "none",
+        "colorMode": "value",
+        "textMode": "value_and_name",
+        "justifyMode": "center",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "values": false
+        },
+        "orientation": "vertical"
+      }
+    },
+    {
+      "id": 12,
+      "title": "Standard rates \u00b7 USD per million tokens",
+      "type": "text",
+      "gridPos": {
+        "x": 12,
+        "y": 32,
+        "w": 12,
+        "h": 8
+      },
+      "options": {
+        "mode": "markdown",
+        "content": "| Model | Input | Cached | Cache write | Output |\n|---|---:|---:|---:|---:|\n| GPT-6 Luna | $0.10 | $0.01 | $0.125 | $0.50 |\n| GPT-6 Sol | $2 | $0.20 | $2.50 | $10 |\n| Embedding 3 Small | $0.02 | \u2014 | \u2014 | \u2014 |\n| Embedding Ada 002 | $0.10 | \u2014 | \u2014 | \u2014 |\n\nAbove 272k input tokens per call, input and cache rates double and output costs 1.5\u00d7. Local overrides take priority. Estimates use \u20b985 per USD."
+      }
+    }
+  ],
+  "templating": {
+    "list": [
+      {
+        "type": "custom",
+        "name": "endpoint",
+        "label": "Endpoint",
+        "query": "/ask,/rag,/agent",
+        "includeAll": true,
+        "allValue": ".*",
+        "multi": true,
+        "current": {
+          "text": "All",
+          "value": "$__all",
+          "selected": true
+        },
+        "options": [
+          {
+            "text": "/ask",
+            "value": "/ask",
+            "selected": false
+          },
+          {
+            "text": "/rag",
+            "value": "/rag",
+            "selected": false
+          },
+          {
+            "text": "/agent",
+            "value": "/agent",
+            "selected": false
+          }
+        ]
+      },
+      {
+        "type": "custom",
+        "name": "prompt",
+        "label": "Prompt",
+        "query": "v1,v2",
+        "includeAll": true,
+        "allValue": ".*",
+        "multi": true,
+        "current": {
+          "text": "All",
+          "value": "$__all",
+          "selected": true
+        },
+        "options": [
+          {
+            "text": "v1",
+            "value": "v1",
+            "selected": false
+          },
+          {
+            "text": "v2",
+            "value": "v2",
+            "selected": false
+          }
+        ]
+      }
+    ]
+  }
+}

@@ -7,8 +7,8 @@ Relay is a local, single-user operations assistant. Agent mode selects tools and
 Install Docker with Compose v2. On Windows, start Docker Desktop with Linux containers. From the repository root run the following commands.
 
 ```sh
-docker compose -f compose.relay.yaml up -d --build
-docker compose -f compose.relay.yaml ps
+docker compose up -d --build
+docker compose ps
 ```
 
 Open [Relay](http://localhost:8080) and [health status](http://localhost:8080/health). The health endpoint reports configured credentials as booleans. It does not check provider access. The first image download may take several minutes. Stop any existing stack using 8080 or 3000 first.
@@ -36,7 +36,7 @@ Relay targets `Devendra-Chaurasiya/graphana-test` unless you select another repo
 - Save your own OpenAI key locally. The assistant encrypts it in the `relay-data` volume and keeps the encryption key in `relay-private`. **Remove saved key** deletes the saved credential. Anyone controlling Docker or both volumes can recover it. Anyone who can access the local app can use its configured key. Do not expose these services publicly.
 - The saved key takes precedence over the optional `OPENAI_API_KEY` environment default. Removing a saved key leaves environment defaults active. Optional `GITHUB_TOKEN` and `OPENAI_MODEL` can also be set in the ignored `.env`. Never commit secrets, copy Docker volumes into the repository or share rendered Compose configuration containing secrets.
 - OpenAI receives questions, guide text for embeddings, selected passages and any requested tool evidence. Check your permission to share repository and telemetry data. Provider charges can apply. Direct evidence buttons never call OpenAI.
-- Optional estimates require `INPUT_USD_PER_MILLION`, `OUTPUT_USD_PER_MILLION` and `EMBED_USD_PER_MILLION` for the configured default chat model and `text-embedding-3-small`. Conversion uses ₹85 per USD. Missing rates omit cost. Citation checks are heuristics.
+Relay estimates GPT-6 Luna and Sol usage including cached tokens, cache writes when reported, and long context. Embedding 3 Small and Ada 002 are priced separately. Set both INPUT_USD_PER_MILLION and OUTPUT_USD_PER_MILLION for flat custom default-model rates. EMBED_USD_PER_MILLION overrides Embedding 3 Small. INR uses a fixed 85 per USD.
 
 ## Develop and test
 
@@ -45,13 +45,13 @@ Create a personal branch before making changes. Python 3.11+ and uv are sufficie
 ```sh
 git switch -c feature/my-relay-change
 uv sync --frozen
-uv run --frozen python -m pytest -q demo/tests/test_relay.py demo/tests/test_github_auth.py demo/tests/test_mcp_status.py demo/tests/test_agent_tools.py
+uv run --frozen python -m pytest -q demo/tests/test_relay.py demo/tests/test_github_auth.py demo/tests/test_mcp_status.py demo/tests/test_agent_tools.py demo/tests/test_costs.py
 ```
 
 - Edit the UI in `demo/demo/web/`. The backend in `demo/demo/live.py` handles direct answers at `/ask`, semantic retrieval at `/rag` and model-selected tools at `/agent`. Each question is independent.
 - Define tool permissions in `demo/demo/agent_tools.py`. Test new tools against simulated responses before enabling them.
-- Rebuild after code changes. If tools fail, check `docker compose -f compose.relay.yaml logs --tail 40 assistant library grafana-mcp`. A 401 can mean an invalid key. A 429 can indicate quota or provider limits. An empty activity view may reflect a quiet time range.
-- Stop with `docker compose -f compose.relay.yaml down`. Named credential volumes persist. Removing the volumes deletes local credentials.
+- Rebuild after code changes. If tools fail, check `docker compose logs --tail 40 assistant library grafana-mcp`. A 401 can mean an invalid key. A 429 can indicate quota or provider limits. An empty activity view may reflect a quiet time range.
+- Stop with `docker compose down`. Named credential volumes persist. Removing the volumes deletes local credentials.
 
 ## Connect GitHub
 

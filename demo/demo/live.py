@@ -18,12 +18,12 @@ from starlette.middleware.trustedhost import TrustedHostMiddleware
 from llm_obs import configure
 from . import observe as obs, github_auth, mcp_status, agent_tools as agent
 from .keystore import stored_key
+from . import costs
 from .sources import REPO, OPERATIONS, direct_read, fetch, lexical, retrieve
 
 SERVICE = "ops-assistant"
 WEB = Path(__file__).parent / "web"
 DEFAULT = os.getenv("OPENAI_MODEL","gpt-6-luna")
-RATES = [os.getenv(k + "_USD_PER_MILLION") for k in ("INPUT","OUTPUT","EMBED")]
 SLOTS = asyncio.Semaphore(3)
 
 
@@ -117,7 +117,7 @@ def health():
     saved = bool(stored_key())
     gh=github_auth.account()
     return dict(service=SERVICE,repo=gh["repo"],model=DEFAULT,saved=saved,openai=saved or bool(os.getenv("OPENAI_API_KEY")),
-                github=bool(gh["token"]),priced=all(RATES))
+                github=bool(gh["token"]),priced=costs.rates(DEFAULT) is not None)
 
 
 @app.post("/settings/save")
@@ -196,6 +196,7 @@ async def generate(client, model, history, choices, stats):
                     stats.setdefault("ttft",(perf_counter()-start)*1000)
                 if event["type"]=="response.completed":
                     result=event["response"]
+                    costs.record_chat(stats,model,result["usage"])
                     for k in ("input_tokens","output_tokens"):
                         n=result["usage"][k]
                         stats[k]=stats.get(k,0)+n
@@ -287,10 +288,6 @@ async def answer(body:Question,request:Request):
     try:
         async with SLOTS:
             text,sources=await asyncio.wait_for(resolve(body,request,request.url.path,stats),timeout=150)
-        if all(RATES) and body.model==DEFAULT and body.embedding=="text-embedding-3-small":
-            stats["usd"]=sum(float(rate)*stats.get(k,0) for rate,k in zip(RATES,
-                ("input_tokens","output_tokens","embedding_tokens")))/1e6
-            stats["unpriced"]=False
         return dict(answer=text,sources=sources,change_status=stats.get("change_status"),tool_path=stats["tool_path"],model=body.model,trace_id=format(
             trace.get_current_span().get_span_context().trace_id,"032x"),
             usage={key:stats.get(key) for key in ("input_tokens","output_tokens","embedding_tokens","ttft","usd")})
