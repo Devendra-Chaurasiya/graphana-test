@@ -2,7 +2,7 @@
 package = false
 
 [tool.uv.workspace]
-members = ["sdk", "demo"]
+members = ["sdk", "backend"]
 
 [dependency-groups]
 dev = [
@@ -26,5 +26,5 @@ ignore_missing_imports = true
 
 [tool.pytest.ini_options]
 asyncio_mode = "auto"
-testpaths = ["sdk/tests", "demo/tests"]
+testpaths = ["sdk/tests", "backend/tests"]
 pythonpath = ["sdk" ]

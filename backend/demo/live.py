@@ -22,7 +22,7 @@ from . import costs
 from .sources import REPO, OPERATIONS, direct_read, fetch, lexical, retrieve
 
 SERVICE = "ops-assistant"
-WEB = Path(__file__).parent / "web"
+WEB = Path(__file__).resolve().parents[2] / "ui"
 DEFAULT = os.getenv("OPENAI_MODEL","gpt-6-luna")
 SLOTS = asyncio.Semaphore(3)
 

@@ -197,7 +197,7 @@ docker compose up --build
 Generate mixed offline traffic (no API key required when `LLM_MODE=mock`):
 
 ```bash
-uv run python demo/demo/traffic.py --requests 100 --interval 0.2
+uv run python backend/demo/traffic.py --requests 100 --interval 0.2
 ```
 
 Or hit `/ask`, `/rag`, and `/agent` directly via Swagger UI at **http://localhost:8000/docs**.

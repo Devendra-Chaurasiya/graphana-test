@@ -680,7 +680,7 @@ wheels = [
 [[package]]
 name = "llm-obs-demo"
 version = "0.1.0"
-source = { editable = "demo" }
+source = { editable = "backend" }
 dependencies = [
     { name = "cryptography" },
     { name = "fastapi" },

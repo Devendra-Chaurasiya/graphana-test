@@ -9,7 +9,8 @@ ENV UV_LINK_MODE=copy
 # Copy the complete workspace so uv can resolve the local SDK dependency.
 COPY pyproject.toml uv.lock ./
 COPY sdk ./sdk
-COPY demo ./demo
+COPY backend ./backend
+COPY ui ./ui
 
 # Install the demo application and its workspace dependencies.
 RUN uv sync --frozen --no-dev --package llm-obs-demo

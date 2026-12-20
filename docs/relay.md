@@ -45,11 +45,11 @@ Create a personal branch before making changes. Python 3.11+ and uv are sufficie
 ```sh
 git switch -c feature/my-relay-change
 uv sync --frozen
-uv run --frozen python -m pytest -q demo/tests/test_relay.py demo/tests/test_github_auth.py demo/tests/test_mcp_status.py demo/tests/test_agent_tools.py demo/tests/test_costs.py
+uv run --frozen python -m pytest -q backend/tests/test_relay.py backend/tests/test_github_auth.py backend/tests/test_mcp_status.py backend/tests/test_agent_tools.py backend/tests/test_costs.py
 ```
 
-- Edit the UI in `demo/demo/web/`. The backend in `demo/demo/live.py` handles direct answers at `/ask`, semantic retrieval at `/rag` and model-selected tools at `/agent`. Each question is independent.
-- Define tool permissions in `demo/demo/agent_tools.py`. Test new tools against simulated responses before enabling them.
+- Edit the UI in `ui/`. The backend in `backend/demo/live.py` handles direct answers at `/ask`, semantic retrieval at `/rag` and model-selected tools at `/agent`. Each question is independent.
+- Define tool permissions in `backend/demo/agent_tools.py`. Test new tools against simulated responses before enabling them.
 - Rebuild after code changes. If tools fail, check `docker compose logs --tail 40 assistant library grafana-mcp`. A 401 can mean an invalid key. A 429 can indicate quota or provider limits. An empty activity view may reflect a quiet time range.
 - Stop with `docker compose down`. Named credential volumes persist. Removing the volumes deletes local credentials.
 
